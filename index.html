@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konwerter MM-Conv: TSV do DAT</title>
+    <style>
+        :root {
+            --primary: #dc2626; /* Red 600 */
+            --primary-hover: #b91c1c; /* Red 700 */
+            --primary-light: #fef2f2; /* Red 50 */
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        p.subtitle {
+            color: var(--text-muted);
+            margin-top: 0.5rem;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+            align-items: flex-start;
+        }
+
+        @media (min-width: 900px) {
+            .main-layout.has-file {
+                grid-template-columns: 350px 1fr;
+            }
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 0.75rem;
+            box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+        }
+
+        .drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 0.5rem;
+            padding: 3rem 2rem;
+            text-align: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            background: #fff;
+        }
+
+        .drop-zone.drag-over {
+            border-color: var(--primary);
+            background-color: var(--primary-light);
+        }
+
+        .drop-zone p {
+            margin: 0;
+            color: var(--text-muted);
+        }
+
+        .drop-zone .icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        input {
+            padding: 0.625rem;
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-light);
+        }
+
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .preview-title {
+            margin: 0;
+        }
+
+        .preview-table-container {
+            max-height: 600px;
+            overflow-y: auto;
+            border: 1px solid var(--border);
+            border-radius: 0.375rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        th {
+            position: sticky;
+            top: 0;
+            background: #f1f5f9;
+            text-align: left;
+            padding: 0.75rem;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+        }
+
+        td {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border: none;
+            font-size: 1rem;
+            gap: 0.5rem;
+            text-decoration: none;
+            width: 100%;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-primary:disabled {
+            background-color: var(--border);
+            cursor: not-allowed;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .status-bar {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .download-container {
+            margin-top: 1.5rem;
+            display: flex;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>MM-Conv</h1>
+            <p class="subtitle">Konwerter Inwentaryzacji TSV do DAT</p>
+        </header>
+
+        <main class="main-layout" id="mainLayout">
+            <div class="left-panel">
+                <section class="card">
+                    <div id="dropZone" class="drop-zone">
+                        <span class="icon">📄</span>
+                        <p>Przeciągnij i upuść plik .xls (TSV) tutaj, lub kliknij, aby przeglądać</p>
+                        <input type="file" id="fileInput" class="hidden" accept=".xls,.tsv">
+                    </div>
+                </section>
+
+                <section id="processorControls" class="card hidden">
+                    <div class="controls">
+                        <div class="form-group">
+                            <label for="dateInput">Data (DDMMRR)</label>
+                            <input type="text" id="dateInput" placeholder="DDMMRR" maxlength="6">
+                        </div>
+                        <div class="form-group">
+                            <label for="zoneInput">Strefa</label>
+                            <input type="number" id="zoneInput" value="1" min="1">
+                        </div>
+                        <div class="form-group">
+                            <label for="magInput">Magazyn</label>
+                            <input type="number" id="magInput" placeholder="Auto">
+                        </div>
+                    </div>
+
+                    <div class="download-container">
+                        <button id="downloadBtn" class="btn btn-primary">
+                            <span>Pobierz plik .dat</span>
+                        </button>
+                    </div>
+                </section>
+            </div>
+
+            <div class="right-panel hidden" id="previewPanel">
+                <section class="card">
+                    <div class="preview-header">
+                        <h3 class="preview-title">Podgląd</h3>
+                        <div id="fileInfo" class="status-bar"></div>
+                    </div>
+
+                    <div class="preview-table-container">
+                        <table id="previewTable">
+                            <thead>
+                                <tr>
+                                    <th>Nazwa artykułu</th>
+                                    <th>Numer</th>
+                                    <th>Ilość</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Preview rows go here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const mainLayout = document.getElementById('mainLayout');
+        const processorControls = document.getElementById('processorControls');
+        const previewPanel = document.getElementById('previewPanel');
+        const previewTableBody = document.querySelector('#previewTable tbody');
+        const dateInput = document.getElementById('dateInput');
+        const zoneInput = document.getElementById('zoneInput');
+        const magInput = document.getElementById('magInput');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const fileInfo = document.getElementById('fileInfo');
+
+        let currentData = [];
+        let currentFileName = '';
+
+        // Initialize date
+        const today = new Date();
+        const dd = String(today.getDate()).padStart(2, '0');
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const yy = String(today.getFullYear()).slice(-2);
+        dateInput.value = `${dd}${mm}${yy}`;
+
+        // Event Listeners
+        dropZone.addEventListener('click', () => fileInput.click());
+        
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('drag-over');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('drag-over');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            const files = e.dataTransfer.files;
+            if (files.length) handleFile(files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            currentFileName = file.name;
+            const reader = new FileReader();
+            
+            // Source is cp1250, but for TSV parsing of headers and numbers, 
+            // decoding as windows-1250 is important for Polish characters in names.
+            reader.readAsText(file, 'windows-1250');
+            
+            reader.onload = (e) => {
+                const text = e.target.result;
+                processTsv(text);
+                
+                // UI Updates
+                mainLayout.classList.add('has-file');
+                processorControls.classList.remove('hidden');
+                previewPanel.classList.remove('hidden');
+                fileInfo.textContent = `${file.name} (${currentData.length} elementów)`;
+                
+                // Increment zone if this is a subsequent drop
+                if (processorControls.dataset.loaded === 'true') {
+                    zoneInput.value = parseInt(zoneInput.value || 0) + 1;
+                }
+                processorControls.dataset.loaded = 'true';
+            };
+        }
+
+        function processTsv(text) {
+            const lines = text.split(/\r?\n/);
+            if (lines.length === 0) return;
+
+            // Simple TSV parse
+            const headers = lines[0].split('\t').map(h => h.trim().replace(/\.$/, ''));
+            
+            // Map headers to indices
+            const colMap = {
+                mag: headers.findIndex(h => h === 'Nr mag' || h === 'Nr mag.'),
+                artNo: headers.findIndex(h => h === 'Nr artykułu'),
+                name: headers.findIndex(h => h === 'Nazwa artykułu'),
+                qty: headers.findIndex(h => h === 'Ilość aktualna')
+            };
+
+            currentData = [];
+            previewTableBody.innerHTML = '';
+
+            // Set Warehouse number from the first valid data row
+            let warehouseSet = false;
+
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                const cols = lines[i].split('\t');
+                
+                const artNo = cols[colMap.artNo]?.trim();
+                if (!artNo) continue;
+
+                const row = {
+                    mag: cols[colMap.mag]?.trim(),
+                    artNo: artNo,
+                    name: cols[colMap.name]?.trim() || '',
+                    qty: cols[colMap.qty]?.trim() || '0'
+                };
+
+                if (!warehouseSet && row.mag) {
+                    magInput.value = row.mag;
+                    warehouseSet = true;
+                }
+
+                currentData.push(row);
+
+                // Add to preview
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${row.name}</td>
+                    <td>${row.artNo}</td>
+                    <td>${row.qty}</td>
+                `;
+                previewTableBody.appendChild(tr);
+            }
+        }
+
+        downloadBtn.addEventListener('click', () => {
+            if (currentData.length === 0) return;
+
+            const date = dateInput.value;
+            const zone = zoneInput.value.padStart(4, '0');
+            const mag = magInput.value.padStart(2, '0');
+
+            let output = `$A00000001V3.05\r\n`;
+            output += `$B0000000100000001${date}\r\n`;
+            output += `$C${mag}${zone}0010\r\n`;
+
+            currentData.forEach(row => {
+                const artNo = row.artNo.padStart(7, '0');
+                const qty = parseInt(row.qty).toString().padStart(4, '0');
+                output += `$D0000000${artNo}${qty}000000.00\r\n`;
+            });
+
+            output += `$ZENDE\r\n`;
+
+            // Download file
+            const blob = new Blob([output], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${zone}-00000001-0001.dat`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+    </script>
+</body>
+</html>
