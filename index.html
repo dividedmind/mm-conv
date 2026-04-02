@@ -377,14 +377,16 @@
                 mag: headers.findIndex(h => h === 'Nr mag' || h === 'Nr mag.'),
                 artNo: headers.findIndex(h => h === 'Nr artykułu'),
                 name: headers.findIndex(h => h === 'Nazwa artykułu'),
-                qty: headers.findIndex(h => h === 'Ilość aktualna')
+                qty: headers.findIndex(h => h === 'Ilość aktualna'),
+                date: headers.findIndex(h => h === 'Data OB' || h === 'Data OB.')
             };
 
             currentData = [];
             previewTableBody.innerHTML = '';
 
-            // Set Warehouse number from the first valid data row
+            // Set Warehouse number and Date from the first valid data row
             let warehouseSet = false;
+            let dateSet = false;
 
             for (let i = 1; i < lines.length; i++) {
                 if (!lines[i].trim()) continue;
@@ -397,12 +399,28 @@
                     mag: cols[colMap.mag]?.trim(),
                     artNo: artNo,
                     name: cols[colMap.name]?.trim() || '',
-                    qty: cols[colMap.qty]?.trim() || '0'
+                    qty: cols[colMap.qty]?.trim() || '0',
+                    date: cols[colMap.date]?.trim()
                 };
 
                 if (!warehouseSet && row.mag) {
                     magInput.value = row.mag;
                     warehouseSet = true;
+                }
+
+                if (!dateSet && row.date) {
+                    // Try to parse YYYY-MM-DD or DD.MM.YYYY
+                    const dMatch = row.date.match(/(\d{4})-(\d{2})-(\d{2})/) || row.date.match(/(\d{2})\.(\d{2})\.(\d{4})/);
+                    if (dMatch) {
+                        let d, m, y;
+                        if (dMatch[1].length === 4) { // YYYY-MM-DD
+                            [y, m, d] = [dMatch[1].slice(-2), dMatch[2], dMatch[3]];
+                        } else { // DD.MM.YYYY
+                            [d, m, y] = [dMatch[1], dMatch[2], dMatch[3].slice(-2)];
+                        }
+                        dateInput.value = `${d}${m}${y}`;
+                        dateSet = true;
+                    }
                 }
 
                 currentData.push(row);
